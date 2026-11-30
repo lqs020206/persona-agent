@@ -1,0 +1,22 @@
+{
+  "provider": "mock",
+  "qodercli": {
+    "executable": "qodercli",
+    "timeout_seconds": 120,
+    "extra_args": []
+  },
+  "openai_compat": {
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "model": "gpt-4o-mini",
+    "timeout_seconds": 90
+  },
+  "runtime": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "poll_interval_seconds": 2.0,
+    "quiet_hours_start": 23,
+    "quiet_hours_end": 8,
+    "db_path": "data/persona_agent.db"
+  }
+}

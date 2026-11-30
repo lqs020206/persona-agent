@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Persona Agent · 个人常驻军师控制台</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182135;
+      --border: #25314a;
+      --text: #e6edf7;
+      --muted: #8fa1bf;
+      --accent: #5b8cff;
+      --accent-2: #2dd4bf;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .pill {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--accent-2);
+    }
+    .stats { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn.secondary { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+    .btn.danger { background: #3b1720; border: 1px solid #7f1d1d; color: #fca5a5; }
+    .btn.small { padding: 4px 8px; font-size: 12px; }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      padding: 14px;
+      overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 10px 13px;
+      border-radius: 10px;
+      max-width: 90%;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      font-size: 13.5px;
+    }
+    .msg.user { align-self: flex-end; background: #1e3a8a; border: 1px solid #2b4fb5; }
+    .msg.assistant { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); }
+    .msg .meta { font-size: 11px; color: var(--muted); margin-top: 5px; }
+    .chips { display: flex; gap: 6px; padding: 8px 14px 0; flex-wrap: wrap; }
+    .chip {
+      font-size: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+    }
+    textarea, input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .composer textarea { flex: 1; resize: none; height: 44px; }
+    .tabs { display: flex; border-bottom: 1px solid var(--border); background: #0e1420; }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 10px 6px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+    .tab-body { flex: 1; overflow-y: auto; padding: 14px; display: none; }
+    .tab-body.active { display: block; }
+    .item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 9px;
+      font-size: 13px;
+    }
+    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--accent-2);
+    }
+    .tag.warn { color: var(--warn); }
+    .tag.danger { color: var(--danger); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .form-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .form-row input { flex: 1; min-width: 140px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🧠 Persona Agent · 个人常驻军师</span>
+      <span class="pill" id="providerBadge">provider: loading...</span>
+    </div>
+    <div class="stats">
+      <span class="pill" id="statTraits">档案 0</span>
+      <span class="pill" id="statTasks">待办 0</span>
+      <span class="pill" id="statApprovals">待审批 0</span>
+      <span class="pill" id="statTimers">定时器 0</span>
+      <button class="btn secondary small" onclick="ingestSeed()">导入 PROFILE_SEED.md</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left: Chat / Event Stream -->
+    <section class="card">
+      <div class="card-header">
+        <span>💬 军师对话流（Inbox → Run → Outbox）</span>
+        <span class="muted">本地常驻 · 0 外部云依赖</span>
+      </div>
+      <div class="chat-feed" id="chatFeed"></div>
+      <div class="chips">
+        <span class="chip" onclick="fillMsg('记录我的习惯：我每天上午9点到11点精力最好，适合做深度思考')">+ 记录习惯</span>
+        <span class="chip" onclick="fillMsg('记录一项荣誉：我曾主导完成关键技术项目并获得年度最佳奖项')">+ 记录荣誉</span>
+        <span class="chip" onclick="fillMsg('帮我记一个重要待办：整理本周核心目标并做优先级排序')">+ 添加待办</span>
+        <span class="chip" onclick="fillMsg('10分钟后提醒我复盘今天的效率')">+ 自唤醒提醒</span>
+        <span class="chip" onclick="fillMsg('帮我给合作方发邮件确认下周会议时间')">⚡ 测试 L3 审批</span>
+      </div>
+      <div class="composer">
+        <textarea id="msgInput" placeholder="告诉你的军师：想法、习惯、知识、荣誉、任务，或让它帮你做决策... (Ctrl+Enter 发送)"></textarea>
+        <button class="btn" onclick="sendMessage()">发送</button>
+      </div>
+    </section>
+
+    <!-- Right: Digital Twin & Always-On Control Panel -->
+    <section class="card">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('traits', this)">🧬 数字化档案</div>
+        <div class="tab" onclick="switchTab('tasks', this)">✅ 任务账本</div>
+        <div class="tab" onclick="switchTab('approvals', this)">🛡️ 审批中心</div>
+        <div class="tab" onclick="switchTab('runtime', this)">⏱️ 运行监控</div>
+      </div>
+
+      <!-- Tab 1: Persona Traits -->
+      <div class="tab-body active" id="tab-traits">
+        <div class="form-row">
+          <select id="traitCat">
+            <option value="habit">habit · 生活习惯</option>
+            <option value="knowledge">knowledge · 知识方法</option>
+            <option value="honor">honor · 荣誉里程碑</option>
+            <option value="goal">goal · 目标愿景</option>
+          </select>
+          <select id="traitHorizon">
+            <option value="long_term">长期特质</option>
+            <option value="short_term">短期状态</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <input id="traitContent" placeholder="直接录入一条关于你的习惯、知识、荣誉或目标..." />
+          <button class="btn small" onclick="addTrait()">写入档案</button>
+        </div>
+        <div id="traitsList"></div>
+      </div>
+
+      <!-- Tab 2: Task Ledger -->
+      <div class="tab-body" id="tab-tasks">
+        <div class="form-row">
+          <input id="taskTitle" placeholder="新任务标题..." />
+          <select id="taskPriority">
+            <option value="high">高优</option>
+            <option value="medium" selected>中优</option>
+            <option value="low">低优</option>
+          </select>
+          <button class="btn small" onclick="addTask()">添加</button>
+        </div>
+        <div id="tasksList"></div>
+      </div>
+
+      <!-- Tab 3: Deferred Approvals -->
+      <div class="tab-body" id="tab-approvals">
+        <p class="muted" style="margin-top:0">高风险操作（L3）会在此暂停挂起，批准后自动回流 Inbox 恢复执行。</p>
+        <div id="approvalsList"></div>
+      </div>
+
+      <!-- Tab 4: Always-On Monitor -->
+      <div class="tab-body" id="tab-runtime">
+        <div class="muted" style="margin-bottom:8px">自唤醒定时器（Timers）</div>
+        <div id="timersList"></div>
+        <div class="muted" style="margin:12px 0 8px">最近事件队列（Inbox）</div>
+        <div id="inboxList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function fillMsg(t) {
+      const el = document.getElementById('msgInput');
+      el.value = t;
+      el.focus();
+    }
+    function switchTab(name, el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-body').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    async function sendMessage() {
+      const el = document.getElementById('msgInput');
+      const text = el.value.trim();
+      if (!text) return;
+      el.value = '';
+      await fetch('/api/message', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text})
+      });
+      refresh();
+    }
+
+    async function ingestSeed() {
+      const r = await fetch('/api/ingest-seed', {method: 'POST'});
+      const data = await r.json();
+      alert(`已导入 ${data.imported || 0} 条个人档案种子。`);
+      refresh();
+    }
+
+    async function addTrait() {
+      const category = document.getElementById('traitCat').value;
+      const horizon = document.getElementById('traitHorizon').value;
+      const el = document.getElementById('traitContent');
+      const content = el.value.trim();
+      if (!content) return;
+      el.value = '';
+      await fetch('/api/traits', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({category, horizon, content})
+      });
+      refresh();
+    }
+
+    async function rollbackTrait(trait_id) {
+      await fetch('/api/traits/rollback', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({trait_id})
+      });
+      refresh();
+    }
+
+    async function addTask() {
+      const el = document.getElementById('taskTitle');
+      const title = el.value.trim();
+      if (!title) return;
+      const priority = document.getElementById('taskPriority').value;
+      el.value = '';
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({title, priority})
+      });
+      refresh();
+    }
+
+    async function toggleTask(task_id, current) {
+      const status = current === 'open' ? 'done' : 'open';
+      await fetch('/api/tasks/status', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({task_id, status})
+      });
+      refresh();
+    }
+
+    async function decideApproval(approval_id, approved) {
+      await fetch('/api/approvals/decide', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({approval_id, approved, note: approved ? '用户本地批准' : '用户本地拒绝'})
+      });
+      refresh();
+    }
+
+    document.getElementById('msgInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendMessage();
+    });
+
+    async function refresh() {
+      try {
+        const res = await fetch('/api/state');
+        const data = await res.json();
+        document.getElementById('providerBadge').textContent = 'provider: ' + data.provider;
+        document.getElementById('statTraits').textContent = '档案 ' + data.stats.traits_active;
+        document.getElementById('statTasks').textContent = '待办 ' + data.stats.tasks_open;
+        document.getElementById('statApprovals').textContent = '待审批 ' + data.stats.approvals_pending;
+        document.getElementById('statTimers').textContent = '定时器 ' + data.stats.timers_scheduled;
+
+        // Render chat stream from memory events (user + assistant)
+        const feed = document.getElementById('chatFeed');
+        const msgs = (data.memories || []).filter(m => m.role === 'user' || m.role === 'assistant').reverse();
+        feed.innerHTML = msgs.length ? msgs.map(m => `
+          <div class="msg ${m.role === 'user' ? 'user' : 'assistant'}">
+            <div>${esc(m.content)}</div>
+            <div class="meta">${esc(m.role)} · ${esc(m.source)} · ${esc(m.created_at)}</div>
+          </div>
+        `).join('') : '<div class="muted">还没有对话记录。先给你的军师发一条消息，或点击右上角「导入 PROFILE_SEED.md」吧！</div>';
+
+        // Traits
+        const tList = document.getElementById('traitsList');
+        tList.innerHTML = (data.traits || []).map(t => `
+          <div class="item">
+            <div class="item-head">
+              <div><span class="tag">${esc(t.category)}</span> <span class="tag">${esc(t.horizon)}</span> <strong>${esc(t.title)}</strong></div>
+              <button class="btn secondary small" onclick="rollbackTrait('${esc(t.id)}')">回滚</button>
+            </div>
+            <div>${esc(t.content)}</div>
+            <div class="muted" style="margin-top:4px">v${t.version} · 置信度 ${Number(t.confidence).toFixed(2)} · 证据边 ${(t.edges || []).length}</div>
+          </div>
+        `).join('') || '<div class="muted">暂无数字化档案，可在上方录入或导入 PROFILE_SEED.md。</div>';
+
+        // Tasks
+        const tkList = document.getElementById('tasksList');
+        tkList.innerHTML = (data.tasks || []).map(t => `
+          <div class="item">
+            <div class="item-head">
+              <strong style="${t.status === 'done' ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(t.title)}</strong>
+              <button class="btn secondary small" onclick="toggleTask('${esc(t.id)}','${esc(t.status)}')">${t.status === 'open' ? '完成' : '重开'}</button>
+            </div>
+            <div class="muted">优先级: ${esc(t.priority)} · 状态: ${esc(t.status)}</div>
+          </div>
+        `).join('') || '<div class="muted">暂无任务。</div>';
+
+        // Approvals
+        const aList = document.getElementById('approvalsList');
+        aList.innerHTML = (data.approvals || []).map(a => `
+          <div class="item">
+            <div class="item-head">
+              <strong>${esc(a.action_name)}</strong>
+              <span class="tag ${a.status === 'pending' ? 'warn' : ''}">${esc(a.status)}</span>
+            </div>
+            <div style="margin-bottom:6px">${esc(a.reason)}</div>
+            <div class="muted" style="margin-bottom:8px">${esc(JSON.stringify(a.action_args))}</div>
+            ${a.status === 'pending' ? `
+              <button class="btn small" onclick="decideApproval('${esc(a.id)}', true)">批准并恢复</button>
+              <button class="btn danger small" onclick="decideApproval('${esc(a.id)}', false)">拒绝</button>
+            ` : ''}
+          </div>
+        `).join('') || '<div class="muted">暂无待审批的高风险动作。</div>';
+
+        // Timers & Inbox
+        document.getElementById('timersList').innerHTML = (data.timers || []).map(tm => `
+          <div class="item">
+            <div class="item-head"><strong>${esc(tm.reason)}</strong><span class="tag">${esc(tm.status)}</span></div>
+            <div class="muted">触发时间(UTC): ${esc(tm.due_at)}</div>
+          </div>
+        `).join('') || '<div class="muted">暂无定时器。</div>';
+
+        document.getElementById('inboxList').innerHTML = (data.inbox || []).slice(0, 10).map(ev => `
+          <div class="item">
+            <div class="item-head"><span>${esc(ev.event_type)} (${esc(ev.source)})</span><span class="tag">${esc(ev.status)}</span></div>
+            <div class="muted">${esc(ev.created_at)}</div>
+          </div>
+        `).join('') || '<div class="muted">队列为空。</div>';
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 2500);
+  </script>
+</body>
+</html>
