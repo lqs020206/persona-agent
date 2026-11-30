@@ -6,10 +6,10 @@ import time
 from datetime import datetime
 from typing import Any
 
-from .config import AppConfig
+from .config import AppConfig, persist_model_selection
 from .db import AgentDB
 from .memory import PersonaMemoryEngine, VALID_CATEGORIES
-from .providers import BaseProvider, build_provider
+from .providers import BaseProvider, MODEL_CATALOG, build_provider
 from .vault import VaultSyncManager
 
 
@@ -82,6 +82,33 @@ class AlwaysOnRuntime:
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self.worker_id = "local-worker-1"
+
+    def switch_model(self, provider: str, model: str) -> dict[str, Any]:
+        p = provider.lower().strip()
+        if p in ("qoder", "qodercli"):
+            p = "qoder"
+            self.cfg.qodercli.model = model or "Auto"
+        elif p == "gemini":
+            self.cfg.gemini.model = model or "gemini-2.5-pro"
+        elif p in ("gpt", "openai", "openai_compat", "codex"):
+            p = "gpt"
+            self.cfg.openai_compat.model = model or "gpt-5.2"
+        elif p == "mock":
+            pass
+        else:
+            raise ValueError(f"Unsupported provider: {provider}")
+
+        self.cfg.provider = p
+        self.provider = build_provider(self.cfg)
+        try:
+            persist_model_selection(self.cfg, p, self.cfg.active_model)
+        except Exception:
+            pass
+        return {
+            "ok": True,
+            "provider": self.cfg.normalized_provider,
+            "active_model": self.cfg.active_model,
+        }
 
     def is_quiet_hours(self, now_local: datetime | None = None) -> bool:
         now = now_local or datetime.now()

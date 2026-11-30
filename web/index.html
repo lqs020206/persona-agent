@@ -1,464 +1,427 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Persona Agent · 个人常驻军师控制台</title>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --panel: #121826;
-      --panel-2: #182135;
-      --border: #25314a;
-      --text: #e6edf7;
-      --muted: #8fa1bf;
-      --accent: #5b8cff;
-      --accent-2: #2dd4bf;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 20px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
-    .pill {
-      font-size: 12px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--accent-2);
-    }
-    .stats { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .btn {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 13px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .btn.secondary { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
-    .btn.danger { background: #3b1720; border: 1px solid #7f1d1d; color: #fca5a5; }
-    .btn.small { padding: 4px 8px; font-size: 12px; }
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 14px;
-      padding: 14px;
-      overflow: hidden;
-    }
-    @media (max-width: 960px) {
-      main { grid-template-columns: 1fr; overflow-y: auto; }
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      min-height: 0;
-    }
-    .card-header {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-weight: 600;
-      font-size: 14px;
-    }
-    .chat-feed {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .msg {
-      padding: 10px 13px;
-      border-radius: 10px;
-      max-width: 90%;
-      white-space: pre-wrap;
-      line-height: 1.55;
-      font-size: 13.5px;
-    }
-    .msg.user { align-self: flex-end; background: #1e3a8a; border: 1px solid #2b4fb5; }
-    .msg.assistant { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); }
-    .msg .meta { font-size: 11px; color: var(--muted); margin-top: 5px; }
-    .chips { display: flex; gap: 6px; padding: 8px 14px 0; flex-wrap: wrap; }
-    .chip {
-      font-size: 12px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 4px 9px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .chip:hover { color: var(--text); border-color: var(--accent); }
-    .composer {
-      display: flex;
-      gap: 8px;
-      padding: 12px 14px;
-      border-top: 1px solid var(--border);
-    }
-    textarea, input, select {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 13px;
-      font-family: inherit;
-    }
-    .composer textarea { flex: 1; resize: none; height: 44px; }
-    .tabs { display: flex; border-bottom: 1px solid var(--border); background: #0e1420; }
-    .tab {
-      flex: 1;
-      text-align: center;
-      padding: 10px 6px;
-      font-size: 13px;
-      cursor: pointer;
-      color: var(--muted);
-      border-bottom: 2px solid transparent;
-    }
-    .tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
-    .tab-body { flex: 1; overflow-y: auto; padding: 14px; display: none; }
-    .tab-body.active { display: block; }
-    .item {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 10px 12px;
-      margin-bottom: 9px;
-      font-size: 13px;
-    }
-    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
-    .tag {
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: var(--accent-2);
-    }
-    .tag.warn { color: var(--warn); }
-    .tag.danger { color: var(--danger); }
-    .muted { color: var(--muted); font-size: 12px; }
-    .form-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-    .form-row input { flex: 1; min-width: 140px; }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Persona Agent · 个人军师</title>
+<script>
+  (function(){try{var t=localStorage.getItem('pa-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+<style>
+:root{
+  --bg:#faf9f7; --surface:#ffffff; --soft:#f3f1ee; --line:rgba(0,0,0,.08);
+  --text:#1d1d1f; --muted:#86868b; --accent:#0071e3; --accent-soft:rgba(0,113,227,.10);
+  --user-bg:#0071e3; --user-fg:#fff; --ai-bg:transparent;
+  --danger:#ff3b30; --warn:#ff9500; --ok:#34c759;
+  --shadow:0 8px 30px rgba(0,0,0,.10); --code-bg:#f1efec;
+  --radius:14px;
+}
+[data-theme="dark"]{
+  --bg:#1c1b1a; --surface:#262524; --soft:#2f2e2c; --line:rgba(255,255,255,.09);
+  --text:#ececec; --muted:#9a9a9f; --accent:#4c9aff; --accent-soft:rgba(76,154,255,.16);
+  --user-bg:#2f6fd6; --user-fg:#fff; --code-bg:#161514; --shadow:0 8px 30px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.7 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.muted{color:var(--muted);font-size:12.5px}
+
+/* ---------- Top bar ---------- */
+header{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 18px;
+  background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);z-index:20}
+.left,.right{display:flex;align-items:center;gap:10px;min-width:0}
+.brand{font-weight:650;font-size:15.5px;letter-spacing:.2px;white-space:nowrap}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:2px}
+.seg button{padding:4px 11px;border-radius:8px;font-size:13px;color:var(--muted);transition:.15s}
+.seg button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+select{appearance:none;background:var(--soft);border:0;border-radius:10px;padding:6px 28px 6px 11px;font-size:13px;max-width:170px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;outline:none}
+select:focus,input:focus,textarea:focus{box-shadow:0 0 0 3px var(--accent-soft)}
+.icon-btn{position:relative;height:34px;padding:0 12px;border-radius:10px;font-size:13px;color:var(--text);background:transparent;transition:.15s;white-space:nowrap}
+.icon-btn:hover{background:var(--soft)}
+.icon-btn.on{background:var(--accent-soft);color:var(--accent)}
+.dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--bg);display:none}
+.dot.show{display:block}
+
+/* ---------- Chat ---------- */
+.layout{flex:1;display:flex;min-height:0;position:relative}
+.chat{flex:1;display:flex;flex-direction:column;min-width:0}
+.feed{flex:1;overflow-y:auto;scroll-behavior:smooth}
+.feed-inner{max-width:760px;margin:0 auto;padding:28px 20px 12px;display:flex;flex-direction:column;gap:22px}
+.row{display:flex;flex-direction:column;gap:4px}
+.row.user{align-items:flex-end}
+.bubble{max-width:88%;word-wrap:break-word;overflow-wrap:anywhere}
+.row.user .bubble{background:var(--user-bg);color:var(--user-fg);padding:9px 15px;border-radius:18px 18px 4px 18px}
+.row.assistant .bubble{max-width:100%;padding:0}
+.meta{font-size:11.5px;color:var(--muted);padding:0 4px}
+.bubble p{margin:0 0 .7em}.bubble p:last-child{margin:0}
+.bubble ul,.bubble ol{margin:.3em 0 .7em;padding-left:1.4em}
+.bubble code{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code-bg);padding:1px 6px;border-radius:5px}
+.row.user .bubble code{background:rgba(255,255,255,.2)}
+.bubble pre{background:var(--code-bg);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:.5em 0;border:1px solid var(--line)}
+.bubble pre code{background:none;padding:0;font-size:12.5px;line-height:1.55}
+.empty{text-align:center;margin:12vh auto 0;color:var(--muted)}
+.empty h2{color:var(--text);font-weight:650;font-size:22px;margin:0 0 6px}
+.thinking{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.thinking i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite ease-in-out}
+.thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1.1)}}
+
+.dock{flex:none;padding:6px 20px 18px}
+.dock-inner{max-width:760px;margin:0 auto}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:12.5px;padding:5px 11px;border-radius:999px;background:var(--soft);color:var(--muted);transition:.15s}
+.chip:hover{color:var(--accent);background:var(--accent-soft)}
+.composer{display:flex;align-items:flex-end;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:8px 8px 8px 16px;box-shadow:var(--shadow)}
+.composer textarea{flex:1;border:0;background:transparent;resize:none;outline:none;max-height:160px;min-height:26px;line-height:1.55;padding:4px 0;box-shadow:none!important}
+.send{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-size:17px;flex:none;transition:.15s}
+.send:disabled{opacity:.35;cursor:default}
+.hint{text-align:center;margin-top:6px;font-size:11.5px;color:var(--muted)}
+
+/* ---------- Drawer ---------- */
+.scrim{display:none}
+aside{width:0;flex:none;overflow:hidden;background:var(--surface);border-left:1px solid var(--line);transition:width .25s ease}
+aside.open{width:400px}
+.drawer{width:400px;height:100%;display:flex;flex-direction:column}
+.dtabs{display:flex;gap:2px;padding:10px 12px 0;border-bottom:1px solid var(--line)}
+.dtab{position:relative;flex:1;padding:9px 4px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.dtab.on{color:var(--text);font-weight:600;border-color:var(--accent)}
+.dtab .dot{top:6px;right:6px;border-color:var(--surface)}
+.dclose{display:none}
+.dbody{flex:1;overflow-y:auto;padding:16px}
+.pane{display:none}.pane.on{display:block}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pill{padding:4px 12px;border-radius:999px;font-size:12.5px;background:var(--soft);color:var(--muted);transition:.15s}
+.pill.on{background:var(--accent);color:#fff}
+.form{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;padding:12px;background:var(--soft);border-radius:var(--radius)}
+.form .r{display:flex;gap:8px}
+.form input{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 10px;outline:none;font-size:13.5px}
+.form select{background-color:var(--surface);flex:1;max-width:none}
+.btn{background:var(--accent);color:#fff;border-radius:9px;padding:6px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+.btn.ghost{background:var(--soft);color:var(--text);font-weight:500}
+.btn.danger{background:rgba(255,59,48,.12);color:var(--danger)}
+.btn.sm{padding:3px 10px;font-size:12px}
+.card{padding:13px 14px;border-radius:var(--radius);border:1px solid var(--line);margin-bottom:10px;background:var(--surface)}
+.card h4{margin:0 0 4px;font-size:14px;font-weight:600;line-height:1.45}
+.card p{margin:0;font-size:13.5px;line-height:1.6;color:var(--text);opacity:.9}
+.card .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px}
+.tags{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.tag{font-size:11px;padding:1px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-weight:500}
+.tag.habit{background:rgba(52,199,89,.14);color:#1f9d46}
+.tag.knowledge{background:rgba(0,113,227,.12);color:#0071e3}
+.tag.honor{background:rgba(255,149,0,.15);color:#c77700}
+.tag.goal{background:rgba(175,82,222,.14);color:#9a3fc9}
+.tag.neutral{background:var(--soft);color:var(--muted)}
+.tag.warn{background:rgba(255,149,0,.15);color:#c77700}
+.tag.high{background:rgba(255,59,48,.12);color:var(--danger)}
+.tag.ok{background:rgba(52,199,89,.14);color:#1f9d46}
+.task{display:flex;gap:11px;align-items:flex-start}
+.check{flex:none;width:20px;height:20px;border-radius:50%;border:1.6px solid var(--muted);margin-top:2px;display:grid;place-items:center;color:#fff;font-size:12px;transition:.15s}
+.check.done{background:var(--ok);border-color:var(--ok)}
+.task.done h4{text-decoration:line-through;color:var(--muted);font-weight:500}
+.args{margin-top:8px;font:12px ui-monospace,Menlo,Consolas,monospace;background:var(--code-bg);padding:8px 10px;border-radius:8px;color:var(--muted);overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+.sec{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 8px}
+.sec:first-child{margin-top:0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:6px}
+.stat{padding:12px 14px;border-radius:var(--radius);background:var(--soft)}
+.stat b{display:block;font-size:22px;font-weight:650;line-height:1.2}
+.stat span{font-size:12px;color:var(--muted)}
+.none{color:var(--muted);font-size:13px;text-align:center;padding:22px 0}
+.toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:820px){
+  header{padding:0 10px;height:auto;min-height:52px;flex-wrap:wrap;padding-block:6px}
+  .brand span.t{display:none}
+  .icon-btn .lbl{display:none}
+  aside{position:fixed;inset:0;width:100%!important;transform:translateX(100%);transition:transform .28s ease;z-index:40;border:0}
+  aside.open{transform:none}
+  .drawer{width:100%}
+  .dclose{display:block;position:absolute;right:10px;top:8px;font-size:22px;color:var(--muted);z-index:2}
+  .dtabs{padding-right:40px}
+  .feed-inner{padding:18px 14px 8px}
+  .dock{padding:4px 12px 12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span>🧠 Persona Agent · 个人常驻军师</span>
-      <span class="pill" id="providerBadge">provider: loading...</span>
+<header>
+  <div class="left">
+    <div class="brand">🧠 <span class="t">Persona Agent</span></div>
+    <div class="seg" id="provSeg" role="tablist" aria-label="模型来源">
+      <button data-p="qoder">Qoder</button><button data-p="gemini">Gemini</button><button data-p="gpt">GPT</button>
     </div>
-    <div class="stats">
-      <span class="pill" id="statTraits">档案 0</span>
-      <span class="pill" id="statTasks">待办 0</span>
-      <span class="pill" id="statApprovals">待审批 0</span>
-      <span class="pill" id="statTimers">定时器 0</span>
-      <button class="btn secondary small" onclick="ingestSeed()">导入档案种子</button>
-      <button class="btn secondary small" onclick="backupVault()">☁️ 备份到私有 GitHub</button>
-    </div>
-  </header>
+    <select id="modelSel" aria-label="模型"></select>
+  </div>
+  <div class="right">
+    <button class="icon-btn" id="themeBtn" title="切换浅色/深色" aria-label="切换主题">◐</button>
+    <button class="icon-btn" id="drawerBtn" aria-label="打开侧栏">☰ <span class="lbl">军师档案</span><i class="dot" id="dotTop"></i></button>
+    <button class="icon-btn" id="backupBtn">☁️ <span class="lbl">备份</span></button>
+  </div>
+</header>
 
-  <main>
-    <!-- Left: Chat / Event Stream -->
-    <section class="card">
-      <div class="card-header">
-        <span>💬 军师对话流（Inbox → Run → Outbox）</span>
-        <span class="muted">本地常驻 · 0 外部云依赖</span>
-      </div>
-      <div class="chat-feed" id="chatFeed"></div>
-      <div class="chips">
-        <span class="chip" onclick="fillMsg('记录我的习惯：我每天上午9点到11点精力最好，适合做深度思考')">+ 记录习惯</span>
-        <span class="chip" onclick="fillMsg('记录一项荣誉：我曾主导完成关键技术项目并获得年度最佳奖项')">+ 记录荣誉</span>
-        <span class="chip" onclick="fillMsg('帮我记一个重要待办：整理本周核心目标并做优先级排序')">+ 添加待办</span>
-        <span class="chip" onclick="fillMsg('10分钟后提醒我复盘今天的效率')">+ 自唤醒提醒</span>
-        <span class="chip" onclick="fillMsg('帮我给合作方发邮件确认下周会议时间')">⚡ 测试 L3 审批</span>
-      </div>
+<div class="layout">
+  <section class="chat">
+    <div class="feed" id="feed"><div class="feed-inner" id="feedInner"></div></div>
+    <div class="dock"><div class="dock-inner">
+      <div class="chips" id="chips"></div>
       <div class="composer">
-        <textarea id="msgInput" placeholder="告诉你的军师：想法、习惯、知识、荣誉、任务，或让它帮你做决策... (Ctrl+Enter 发送)"></textarea>
-        <button class="btn" onclick="sendMessage()">发送</button>
+        <textarea id="msg" rows="1" placeholder="告诉你的军师：想法、习惯、任务，或让它帮你决策…"></textarea>
+        <button class="send" id="sendBtn" aria-label="发送" disabled>↑</button>
       </div>
-    </section>
+      <div class="hint">Enter 发送 · Shift+Enter 换行</div>
+    </div></div>
+  </section>
 
-    <!-- Right: Digital Twin & Always-On Control Panel -->
-    <section class="card">
-      <div class="tabs">
-        <div class="tab active" onclick="switchTab('traits', this)">🧬 数字化档案</div>
-        <div class="tab" onclick="switchTab('tasks', this)">✅ 任务账本</div>
-        <div class="tab" onclick="switchTab('approvals', this)">🛡️ 审批中心</div>
-        <div class="tab" onclick="switchTab('runtime', this)">⏱️ 运行监控</div>
-      </div>
-
-      <!-- Tab 1: Persona Traits -->
-      <div class="tab-body active" id="tab-traits">
-        <div class="form-row">
-          <select id="traitCat">
-            <option value="habit">habit · 生活习惯</option>
-            <option value="knowledge">knowledge · 知识方法</option>
-            <option value="honor">honor · 荣誉里程碑</option>
-            <option value="goal">goal · 目标愿景</option>
-          </select>
-          <select id="traitHorizon">
-            <option value="long_term">长期特质</option>
-            <option value="short_term">短期状态</option>
-          </select>
-        </div>
-        <div class="form-row">
-          <input id="traitContent" placeholder="直接录入一条关于你的习惯、知识、荣誉或目标..." />
-          <button class="btn small" onclick="addTrait()">写入档案</button>
+  <aside id="drawer"><div class="drawer">
+    <button class="dclose" id="dclose" aria-label="关闭">×</button>
+    <div class="dtabs" id="dtabs">
+      <button class="dtab on" data-t="traits">档案</button>
+      <button class="dtab" data-t="tasks">任务</button>
+      <button class="dtab" data-t="approvals">审批<i class="dot" id="dotTab"></i></button>
+      <button class="dtab" data-t="runtime">监控</button>
+    </div>
+    <div class="dbody">
+      <div class="pane on" id="p-traits">
+        <div class="filters" id="filters"></div>
+        <div class="form">
+          <div class="r">
+            <select id="tCat"><option value="habit">习惯</option><option value="knowledge">知识</option><option value="honor">荣誉</option><option value="goal">目标</option></select>
+            <select id="tHor"><option value="long_term">长期特质</option><option value="short_term">短期状态</option></select>
+          </div>
+          <div class="r"><input id="tContent" placeholder="记录一条关于你的习惯、知识、荣誉或目标…" /><button class="btn" id="tAdd">写入</button></div>
         </div>
         <div id="traitsList"></div>
       </div>
-
-      <!-- Tab 2: Task Ledger -->
-      <div class="tab-body" id="tab-tasks">
-        <div class="form-row">
-          <input id="taskTitle" placeholder="新任务标题..." />
-          <select id="taskPriority">
-            <option value="high">高优</option>
-            <option value="medium" selected>中优</option>
-            <option value="low">低优</option>
-          </select>
-          <button class="btn small" onclick="addTask()">添加</button>
-        </div>
+      <div class="pane" id="p-tasks">
+        <div class="form"><div class="r">
+          <input id="kTitle" placeholder="新任务…" />
+          <select id="kPri" style="max-width:90px"><option value="high">高优</option><option value="medium" selected>中优</option><option value="low">低优</option></select>
+          <button class="btn" id="kAdd">添加</button>
+        </div></div>
         <div id="tasksList"></div>
       </div>
-
-      <!-- Tab 3: Deferred Approvals -->
-      <div class="tab-body" id="tab-approvals">
-        <p class="muted" style="margin-top:0">高风险操作（L3）会在此暂停挂起，批准后自动回流 Inbox 恢复执行。</p>
+      <div class="pane" id="p-approvals">
+        <p class="muted" style="margin:0 0 12px">高风险操作（L3）会在此暂停，批准后自动恢复执行。</p>
         <div id="approvalsList"></div>
       </div>
-
-      <!-- Tab 4: Always-On Monitor -->
-      <div class="tab-body" id="tab-runtime">
-        <div class="muted" style="margin-bottom:8px">自唤醒定时器（Timers）</div>
-        <div id="timersList"></div>
-        <div class="muted" style="margin:12px 0 8px">最近事件队列（Inbox）</div>
-        <div id="inboxList"></div>
+      <div class="pane" id="p-runtime">
+        <div class="stats" id="statGrid"></div>
+        <div class="sec">定时器</div><div id="timersList"></div>
+        <div class="sec">最近事件</div><div id="inboxList"></div>
+        <div class="sec">数据</div>
+        <button class="btn ghost" id="seedBtn">导入档案种子</button>
       </div>
-    </section>
-  </main>
+    </div>
+  </div></aside>
+</div>
+<div class="toast" id="toast"></div>
 
-  <script>
-    function esc(s) {
-      return String(s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    }
-    function fillMsg(t) {
-      const el = document.getElementById('msgInput');
-      el.value = t;
-      el.focus();
-    }
-    function switchTab(name, el) {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.tab-body').forEach(b => b.classList.remove('active'));
-      el.classList.add('active');
-      document.getElementById('tab-' + name).classList.add('active');
-    }
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CAT = {habit:'习惯', knowledge:'知识', honor:'荣誉', goal:'目标'};
+const HOR = {long_term:'长期', short_term:'短期'};
+const PRI = {high:'高优', medium:'中优', low:'低优'};
+const PROV = {qoder:'Qoder', gemini:'Gemini', gpt:'GPT'};
+const S = { data:null, filter:'all', pending:false, pendingBase:0, pendingText:'', pendingAt:0, sigs:{}, drawerTab:'traits' };
 
-    async function sendMessage() {
-      const el = document.getElementById('msgInput');
-      const text = el.value.trim();
-      if (!text) return;
-      el.value = '';
-      await fetch('/api/message', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({text})
-      });
-      refresh();
-    }
+/* ---------- utils ---------- */
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2600); }
+async function api(path, body){
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body||{})});
+  let j = {}; try{ j = await r.json(); }catch(e){}
+  if(!r.ok && !j.error) j.error = 'HTTP '+r.status;
+  return j;
+}
+function setHtml(id, html){ const sig = html; if(S.sigs[id]===sig) return; S.sigs[id]=sig; $(id).innerHTML = html; }
 
-    async function ingestSeed() {
-      const r = await fetch('/api/ingest-seed', {method: 'POST'});
-      const data = await r.json();
-      alert(`已导入 ${data.imported || 0} 条个人档案种子。`);
-      refresh();
-    }
+/* ---------- minimal markdown (escape first => XSS-safe) ---------- */
+function md(src){
+  const blocks = [];
+  let t = esc(src).replace(/```(\w*)\n?([\s\S]*?)```/g, (_,l,c)=>{ blocks.push('<pre><code>'+c.replace(/\n$/,'')+'</code></pre>'); return '\u0000'+(blocks.length-1)+'\u0000'; });
+  const inline = s => s.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');
+  const out = []; let list = null, para = [];
+  const flushP = () => { if(para.length){ out.push('<p>'+inline(para.join('<br>'))+'</p>'); para=[]; } };
+  const flushL = () => { if(list){ out.push('<'+list.t+'>'+list.i.map(x=>'<li>'+inline(x)+'</li>').join('')+'</'+list.t+'>'); list=null; } };
+  for(const line of t.split('\n')){
+    let m;
+    if((m = line.match(/^\s*[-*•]\s+(.*)/))){ flushP(); if(!list||list.t!=='ul'){flushL(); list={t:'ul',i:[]};} list.i.push(m[1]); }
+    else if((m = line.match(/^\s*\d+[.)]\s+(.*)/))){ flushP(); if(!list||list.t!=='ol'){flushL(); list={t:'ol',i:[]};} list.i.push(m[1]); }
+    else if((m = line.match(/^#{1,4}\s+(.*)/))){ flushP(); flushL(); out.push('<p><strong>'+inline(m[1])+'</strong></p>'); }
+    else if(!line.trim()){ flushP(); flushL(); }
+    else { flushL(); para.push(line); }
+  }
+  flushP(); flushL();
+  return out.join('').replace(/\u0000(\d+)\u0000/g,(_,i)=>blocks[i]);
+}
 
-    async function backupVault() {
-      const r = await fetch('/api/vault/backup', {method: 'POST'});
-      const data = await r.json();
-      if (data.ok) {
-        alert(data.pushed ? '✅ 已导出最新快照并推送至私有 GitHub 仓库！' : `✅ 快照已更新（${data.note || '无新增变更'}）。`);
-      } else {
-        alert('⚠️ 备份失败：' + (data.error || '请检查 config.json 中的 vault_dir 配置'));
-      }
-    }
+/* ---------- model picker ---------- */
+function renderModel(d){
+  const cat = d.model_catalog || {};
+  const keys = ['qoder','gemini','gpt'].filter(k=>cat[k]);
+  const seg = $('provSeg');
+  seg.innerHTML = keys.map(k=>`<button data-p="${k}" class="${d.provider===k?'on':''}" title="${esc(cat[k].label||PROV[k])}">${esc(PROV[k])}</button>`).join('');
+  const prov = keys.includes(d.provider) ? d.provider : null;
+  const sel = $('modelSel');
+  if(document.activeElement === sel) return;           // don't disturb an open dropdown
+  const models = prov ? (cat[prov].models||[]) : [];
+  const html = prov ? models.map(m=>`<option ${m===d.active_model?'selected':''}>${esc(m)}</option>`).join('')
+                    : `<option>${esc(d.active_model||'Mock')}</option>`;
+  if(S.sigs.model !== html){ S.sigs.model = html; sel.innerHTML = html; }
+  sel.value = d.active_model; sel.disabled = !prov;
+}
+$('provSeg').addEventListener('click', async e=>{
+  const b = e.target.closest('button[data-p]'); if(!b || !S.data) return;
+  const p = b.dataset.p; if(p===S.data.provider) return;
+  const models = (S.data.model_catalog[p]||{}).models||[];
+  const r = await api('/api/model', {provider:p, model:models[0]||'Auto'});
+  r.error ? toast('切换失败：'+r.error) : toast('已切换到 '+PROV[p]+' · '+(models[0]||'Auto'));
+  refresh();
+});
+$('modelSel').addEventListener('change', async e=>{
+  if(!S.data) return;
+  const r = await api('/api/model', {provider:S.data.provider, model:e.target.value});
+  r.error ? toast('切换失败：'+r.error) : toast('模型已切换：'+e.target.value);
+  e.target.blur(); refresh();
+});
 
-    async function addTrait() {
-      const category = document.getElementById('traitCat').value;
-      const horizon = document.getElementById('traitHorizon').value;
-      const el = document.getElementById('traitContent');
-      const content = el.value.trim();
-      if (!content) return;
-      el.value = '';
-      await fetch('/api/traits', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({category, horizon, content})
-      });
-      refresh();
-    }
+/* ---------- chat ---------- */
+const CHIPS = [
+  ['记录习惯','记录我的习惯：我每天上午9点到11点精力最好，适合做深度思考'],
+  ['记录荣誉','记录一项荣誉：我曾主导完成关键技术项目并获得年度最佳奖项'],
+  ['添加待办','帮我记一个重要待办：整理本周核心目标并做优先级排序'],
+  ['定时提醒','10分钟后提醒我复盘今天的效率'],
+  ['测试审批','帮我给合作方发邮件确认下周会议时间']
+];
+$('chips').innerHTML = CHIPS.map(([a,b])=>`<button class="chip" data-t="${esc(b)}">${a}</button>`).join('');
+$('chips').addEventListener('click', e=>{ const c=e.target.closest('.chip'); if(c){ $('msg').value=c.dataset.t; autosize(); $('msg').focus(); updSend(); }});
 
-    async function rollbackTrait(trait_id) {
-      await fetch('/api/traits/rollback', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({trait_id})
-      });
-      refresh();
-    }
+function bubble(role, content, meta){
+  return `<div class="row ${role}"><div class="bubble">${md(content)}</div>${meta?`<div class="meta">${esc(meta)}</div>`:''}</div>`;
+}
+function fmtTime(s){ if(!s) return ''; const d=new Date(String(s).replace(' ','T')+(/[zZ+]/.test(String(s))?'':'Z')); return isNaN(d)?String(s):d.toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function renderChat(d){
+  const msgs = (d.memories||[]).filter(m=>m.role==='user'||m.role==='assistant').reverse();
+  const asstCount = msgs.filter(m=>m.role==='assistant').length;
+  if(S.pending && (asstCount > S.pendingBase || Date.now()-S.pendingAt > 90000)){ S.pending=false; updSend(); }
+  let html = msgs.length ? msgs.map(m=>bubble(m.role, m.content, (m.role==='assistant'?'军师':'你')+' · '+fmtTime(m.created_at))).join('')
+    : `<div class="empty"><h2>你的个人军师，随时在线</h2><div>说点什么吧，或打开右上角「军师档案」导入种子。</div></div>`;
+  if(S.pending){
+    const lastUser = msgs.length && msgs[msgs.length-1].role==='user' && msgs[msgs.length-1].content===S.pendingText;
+    if(!lastUser) html += bubble('user', S.pendingText, '你 · 刚刚');
+    html += `<div class="row assistant"><div class="thinking"><i></i><i></i><i></i><span>军师思考中…</span></div></div>`;
+  }
+  if(S.sigs.chat === html) return;
+  S.sigs.chat = html;
+  const f = $('feed'); const near = f.scrollHeight - f.scrollTop - f.clientHeight < 140;
+  $('feedInner').innerHTML = html;
+  if(near || S.forceScroll){ f.scrollTop = f.scrollHeight; S.forceScroll=false; }
+}
+function updSend(){ $('sendBtn').disabled = S.pending || !$('msg').value.trim(); }
+function autosize(){ const t=$('msg'); t.style.height='auto'; t.style.height=Math.min(t.scrollHeight,160)+'px'; }
+async function sendMessage(){
+  const el=$('msg'); const text=el.value.trim(); if(!text || S.pending) return;
+  el.value=''; autosize();
+  const asst = ((S.data&&S.data.memories)||[]).filter(m=>m.role==='assistant').length;
+  Object.assign(S,{pending:true, pendingBase:asst, pendingText:text, pendingAt:Date.now(), forceScroll:true});
+  updSend(); if(S.data) renderChat(S.data);
+  const r = await api('/api/message', {text});
+  if(r.error){ S.pending=false; toast('发送失败：'+r.error); }
+  updSend(); refresh();
+}
+$('sendBtn').onclick = sendMessage;
+$('msg').addEventListener('input', ()=>{ autosize(); updSend(); });
+$('msg').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); sendMessage(); }});
 
-    async function addTask() {
-      const el = document.getElementById('taskTitle');
-      const title = el.value.trim();
-      if (!title) return;
-      const priority = document.getElementById('taskPriority').value;
-      el.value = '';
-      await fetch('/api/tasks', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({title, priority})
-      });
-      refresh();
-    }
+/* ---------- drawer ---------- */
+function openDrawer(open){ $('drawer').classList.toggle('open', open); $('drawerBtn').classList.toggle('on', open); localStorage.setItem('pa-drawer', open?'1':'0'); }
+$('drawerBtn').onclick = ()=>openDrawer(!$('drawer').classList.contains('open'));
+$('dclose').onclick = ()=>openDrawer(false);
+$('dtabs').addEventListener('click', e=>{
+  const b=e.target.closest('.dtab'); if(!b) return;
+  document.querySelectorAll('.dtab').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+b.dataset.t));
+});
+if(localStorage.getItem('pa-drawer')==='1' && innerWidth>820) openDrawer(true);
+$('themeBtn').onclick = ()=>{ const t=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; localStorage.setItem('pa-theme',t); };
 
-    async function toggleTask(task_id, current) {
-      const status = current === 'open' ? 'done' : 'open';
-      await fetch('/api/tasks/status', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({task_id, status})
-      });
-      refresh();
-    }
+/* ---------- traits ---------- */
+function renderFilters(traits){
+  const cnt = {all:traits.length}; traits.forEach(t=>cnt[t.category]=(cnt[t.category]||0)+1);
+  const items = [['all','全部'],['habit','习惯'],['knowledge','知识'],['honor','荣誉'],['goal','目标']];
+  setHtml('filters', items.map(([k,l])=>`<button class="pill ${S.filter===k?'on':''}" data-f="${k}">${l}${cnt[k]?' '+cnt[k]:''}</button>`).join(''));
+}
+$('filters').addEventListener('click', e=>{ const b=e.target.closest('.pill'); if(!b) return; S.filter=b.dataset.f; if(S.data) renderDrawer(S.data); });
+function renderDrawer(d){
+  const traits = d.traits||[];
+  renderFilters(traits);
+  const list = traits.filter(t=>S.filter==='all'||t.category===S.filter);
+  setHtml('traitsList', list.map(t=>`
+    <div class="card">
+      <div class="tags"><span class="tag ${esc(t.category)}">${esc(CAT[t.category]||t.category)}</span><span class="tag neutral">${esc(HOR[t.horizon]||t.horizon)}</span></div>
+      <h4>${esc(t.title)}</h4>
+      ${t.content && t.content!==t.title ? `<p>${esc(t.content)}</p>`:''}
+      <div class="foot"><span class="muted">v${esc(t.version)} · 置信度 ${Number(t.confidence||0).toFixed(2)} · 证据 ${(t.edges||[]).length}</span>
+      <button class="btn ghost sm" data-rb="${esc(t.id)}">回滚</button></div>
+    </div>`).join('') || `<div class="none">${traits.length?'该分类下暂无内容':'暂无档案，先写入一条或导入种子'}</div>`);
 
-    async function decideApproval(approval_id, approved) {
-      await fetch('/api/approvals/decide', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({approval_id, approved, note: approved ? '用户本地批准' : '用户本地拒绝'})
-      });
-      refresh();
-    }
+  setHtml('tasksList', (d.tasks||[]).map(t=>`
+    <div class="card task ${t.status==='done'?'done':''}">
+      <button class="check ${t.status==='done'?'done':''}" data-tk="${esc(t.id)}" data-st="${esc(t.status)}" aria-label="切换完成">${t.status==='done'?'✓':''}</button>
+      <div style="flex:1;min-width:0"><h4>${esc(t.title)}</h4>
+      <span class="tag ${t.priority==='high'?'high':'neutral'}">${esc(PRI[t.priority]||t.priority)}</span></div>
+    </div>`).join('') || '<div class="none">暂无任务</div>');
 
-    document.getElementById('msgInput').addEventListener('keydown', e => {
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendMessage();
-    });
+  const pend = (d.approvals||[]).filter(a=>a.status==='pending').length;
+  $('dotTop').classList.toggle('show', pend>0); $('dotTab').classList.toggle('show', pend>0);
+  setHtml('approvalsList', (d.approvals||[]).map(a=>`
+    <div class="card">
+      <div class="tags"><span class="tag ${a.status==='pending'?'warn':a.status==='approved'?'ok':'neutral'}">${a.status==='pending'?'待审批':a.status==='approved'?'已批准':a.status==='rejected'?'已拒绝':esc(a.status)}</span></div>
+      <h4>${esc(a.action_name)}</h4><p>${esc(a.reason)}</p>
+      <div class="args">${esc(JSON.stringify(a.action_args,null,2))}</div>
+      ${a.status==='pending'?`<div class="foot" style="justify-content:flex-end"><button class="btn danger sm" data-ap="${esc(a.id)}" data-v="0">拒绝</button><button class="btn sm" data-ap="${esc(a.id)}" data-v="1">批准并恢复</button></div>`:''}
+    </div>`).join('') || '<div class="none">暂无待审批动作</div>');
 
-    async function refresh() {
-      try {
-        const res = await fetch('/api/state');
-        const data = await res.json();
-        document.getElementById('providerBadge').textContent = 'provider: ' + data.provider;
-        document.getElementById('statTraits').textContent = '档案 ' + data.stats.traits_active;
-        document.getElementById('statTasks').textContent = '待办 ' + data.stats.tasks_open;
-        document.getElementById('statApprovals').textContent = '待审批 ' + data.stats.approvals_pending;
-        document.getElementById('statTimers').textContent = '定时器 ' + data.stats.timers_scheduled;
+  const st = d.stats||{};
+  setHtml('statGrid', [['档案',st.traits_active],['待办',st.tasks_open],['待审批',st.approvals_pending],['定时器',st.timers_scheduled]]
+    .map(([l,v])=>`<div class="stat"><b>${esc(v??0)}</b><span>${l}</span></div>`).join(''));
+  setHtml('timersList', (d.timers||[]).map(tm=>`<div class="card"><h4>${esc(tm.reason)}</h4><div class="foot" style="margin:4px 0 0"><span class="muted">${esc(tm.due_at)} UTC</span><span class="tag neutral">${esc(tm.status)}</span></div></div>`).join('') || '<div class="none">暂无定时器</div>');
+  setHtml('inboxList', (d.inbox||[]).slice(0,10).map(ev=>`<div class="card"><div class="foot" style="margin:0"><span style="font-size:13px">${esc(ev.event_type)} <span class="muted">· ${esc(ev.source)}</span></span><span class="tag neutral">${esc(ev.status)}</span></div><div class="muted">${esc(ev.created_at)}</div></div>`).join('') || '<div class="none">队列为空</div>');
+}
 
-        // Render chat stream from memory events (user + assistant)
-        const feed = document.getElementById('chatFeed');
-        const msgs = (data.memories || []).filter(m => m.role === 'user' || m.role === 'assistant').reverse();
-        feed.innerHTML = msgs.length ? msgs.map(m => `
-          <div class="msg ${m.role === 'user' ? 'user' : 'assistant'}">
-            <div>${esc(m.content)}</div>
-            <div class="meta">${esc(m.role)} · ${esc(m.source)} · ${esc(m.created_at)}</div>
-          </div>
-        `).join('') : '<div class="muted">还没有对话记录。先给你的军师发一条消息，或点击右上角「导入 PROFILE_SEED.md」吧！</div>';
+/* ---------- actions (event delegation; no inline ids) ---------- */
+$('traitsList').addEventListener('click', async e=>{ const b=e.target.closest('[data-rb]'); if(!b) return; const r=await api('/api/traits/rollback',{trait_id:b.dataset.rb}); toast(r.error?('回滚失败：'+r.error):'已回滚'); refresh(); });
+$('tasksList').addEventListener('click', async e=>{ const b=e.target.closest('[data-tk]'); if(!b) return; await api('/api/tasks/status',{task_id:b.dataset.tk,status:b.dataset.st==='open'?'done':'open'}); refresh(); });
+$('approvalsList').addEventListener('click', async e=>{ const b=e.target.closest('[data-ap]'); if(!b) return; const ok=b.dataset.v==='1'; await api('/api/approvals/decide',{approval_id:b.dataset.ap,approved:ok,note:ok?'用户本地批准':'用户本地拒绝'}); toast(ok?'已批准':'已拒绝'); refresh(); });
+$('tAdd').onclick = async ()=>{ const el=$('tContent'), content=el.value.trim(); if(!content) return; el.value=''; await api('/api/traits',{category:$('tCat').value,horizon:$('tHor').value,content}); toast('已写入档案'); refresh(); };
+$('tContent').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing) $('tAdd').click(); });
+$('kAdd').onclick = async ()=>{ const el=$('kTitle'), title=el.value.trim(); if(!title) return; el.value=''; await api('/api/tasks',{title,priority:$('kPri').value}); refresh(); };
+$('kTitle').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing) $('kAdd').click(); });
+$('seedBtn').onclick = async ()=>{ const r=await api('/api/ingest-seed'); toast(r.error?('导入失败：'+r.error):`已导入 ${r.imported||0} 条档案种子`); refresh(); };
+$('backupBtn').onclick = async ()=>{
+  const b=$('backupBtn'); b.disabled=true; toast('正在备份…');
+  const r=await api('/api/vault/backup'); b.disabled=false;
+  toast(r.ok ? (r.pushed?'✅ 已推送至私有 GitHub 仓库':`✅ 快照已更新（${r.note||'无新增变更'}）`) : '⚠️ 备份失败：'+(r.error||'请检查 vault_dir 配置'));
+};
 
-        // Traits
-        const tList = document.getElementById('traitsList');
-        tList.innerHTML = (data.traits || []).map(t => `
-          <div class="item">
-            <div class="item-head">
-              <div><span class="tag">${esc(t.category)}</span> <span class="tag">${esc(t.horizon)}</span> <strong>${esc(t.title)}</strong></div>
-              <button class="btn secondary small" onclick="rollbackTrait('${esc(t.id)}')">回滚</button>
-            </div>
-            <div>${esc(t.content)}</div>
-            <div class="muted" style="margin-top:4px">v${t.version} · 置信度 ${Number(t.confidence).toFixed(2)} · 证据边 ${(t.edges || []).length}</div>
-          </div>
-        `).join('') || '<div class="muted">暂无数字化档案，可在上方录入或导入 PROFILE_SEED.md。</div>';
-
-        // Tasks
-        const tkList = document.getElementById('tasksList');
-        tkList.innerHTML = (data.tasks || []).map(t => `
-          <div class="item">
-            <div class="item-head">
-              <strong style="${t.status === 'done' ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(t.title)}</strong>
-              <button class="btn secondary small" onclick="toggleTask('${esc(t.id)}','${esc(t.status)}')">${t.status === 'open' ? '完成' : '重开'}</button>
-            </div>
-            <div class="muted">优先级: ${esc(t.priority)} · 状态: ${esc(t.status)}</div>
-          </div>
-        `).join('') || '<div class="muted">暂无任务。</div>';
-
-        // Approvals
-        const aList = document.getElementById('approvalsList');
-        aList.innerHTML = (data.approvals || []).map(a => `
-          <div class="item">
-            <div class="item-head">
-              <strong>${esc(a.action_name)}</strong>
-              <span class="tag ${a.status === 'pending' ? 'warn' : ''}">${esc(a.status)}</span>
-            </div>
-            <div style="margin-bottom:6px">${esc(a.reason)}</div>
-            <div class="muted" style="margin-bottom:8px">${esc(JSON.stringify(a.action_args))}</div>
-            ${a.status === 'pending' ? `
-              <button class="btn small" onclick="decideApproval('${esc(a.id)}', true)">批准并恢复</button>
-              <button class="btn danger small" onclick="decideApproval('${esc(a.id)}', false)">拒绝</button>
-            ` : ''}
-          </div>
-        `).join('') || '<div class="muted">暂无待审批的高风险动作。</div>';
-
-        // Timers & Inbox
-        document.getElementById('timersList').innerHTML = (data.timers || []).map(tm => `
-          <div class="item">
-            <div class="item-head"><strong>${esc(tm.reason)}</strong><span class="tag">${esc(tm.status)}</span></div>
-            <div class="muted">触发时间(UTC): ${esc(tm.due_at)}</div>
-          </div>
-        `).join('') || '<div class="muted">暂无定时器。</div>';
-
-        document.getElementById('inboxList').innerHTML = (data.inbox || []).slice(0, 10).map(ev => `
-          <div class="item">
-            <div class="item-head"><span>${esc(ev.event_type)} (${esc(ev.source)})</span><span class="tag">${esc(ev.status)}</span></div>
-            <div class="muted">${esc(ev.created_at)}</div>
-          </div>
-        `).join('') || '<div class="muted">队列为空。</div>';
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    refresh();
-    setInterval(refresh, 2500);
-  </script>
+/* ---------- main loop ---------- */
+async function refresh(){
+  try{
+    const d = await (await fetch('/api/state')).json();
+    S.data = d;
+    renderModel(d); renderChat(d); renderDrawer(d);
+  }catch(e){ console.error(e); }
+}
+refresh(); setInterval(refresh, 2500);
+</script>
 </body>
 </html>

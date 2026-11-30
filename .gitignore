@@ -1,5 +1,6 @@
 # Local runtime data & secrets (never commit to public repo)
 data/
+bin/
 *.db
 *.db-shm
 *.db-wal

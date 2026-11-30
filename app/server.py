@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from .providers import MODEL_CATALOG
 from .runtime import AlwaysOnRuntime
 
 
@@ -69,7 +70,9 @@ def make_handler(runtime: AlwaysOnRuntime, web_dir: Path):
             if path == "/api/state":
                 self._send_json(
                     {
-                        "provider": runtime.provider.name,
+                        "provider": runtime.cfg.normalized_provider,
+                        "active_model": runtime.cfg.active_model,
+                        "model_catalog": MODEL_CATALOG,
                         "stats": runtime.db.get_stats(),
                         "outbox": runtime.db.list_outbox(limit=40),
                         "traits": runtime.db.list_traits(include_inactive=False),
@@ -100,6 +103,16 @@ def make_handler(runtime: AlwaysOnRuntime, web_dir: Path):
                 body = self._read_json()
             except json.JSONDecodeError:
                 self._send_json({"error": "Invalid JSON"}, status=400)
+                return
+
+            if path == "/api/model":
+                provider = str(body.get("provider") or "").strip()
+                model = str(body.get("model") or "").strip()
+                try:
+                    res = runtime.switch_model(provider, model)
+                    self._send_json(res)
+                except ValueError as e:
+                    self._send_json({"error": str(e)}, status=400)
                 return
 
             if path == "/api/message":

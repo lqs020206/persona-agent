@@ -129,6 +129,19 @@ class PersonaAgentCoreTests(unittest.TestCase):
         self.assertEqual(len(db2.list_traits()), len(self.db.list_traits()))
         self.assertEqual(len(db2.list_tasks()), 1)
 
+    def test_switch_model_sources(self) -> None:
+        r1 = self.runtime.switch_model("qoder", "Qwen4-Max")
+        self.assertEqual(r1["provider"], "qoder")
+        self.assertEqual(r1["active_model"], "Qwen4-Max")
+
+        r2 = self.runtime.switch_model("gemini", "gemini-2.5-pro")
+        self.assertEqual(r2["provider"], "gemini")
+        self.assertEqual(r2["active_model"], "gemini-2.5-pro")
+
+        r3 = self.runtime.switch_model("gpt", "gpt-5.2")
+        self.assertEqual(r3["provider"], "gpt")
+        self.assertEqual(r3["active_model"], "gpt-5.2")
+
 
 if __name__ == "__main__":
     unittest.main()
