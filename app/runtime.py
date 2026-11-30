@@ -10,6 +10,7 @@ from .config import AppConfig
 from .db import AgentDB
 from .memory import PersonaMemoryEngine, VALID_CATEGORIES
 from .providers import BaseProvider, build_provider
+from .vault import VaultSyncManager
 
 
 ACTION_PROTOCOL_PROMPT = """
@@ -77,6 +78,7 @@ class AlwaysOnRuntime:
         self.db = db or AgentDB(cfg.db_file)
         self.memory = memory or PersonaMemoryEngine(self.db, cfg.soul_file, cfg.profile_seed_file)
         self.provider = provider or build_provider(cfg)
+        self.vault = VaultSyncManager(self.db, cfg.vault_path, auto_sync=cfg.runtime.auto_sync_vault)
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self.worker_id = "local-worker-1"
@@ -220,6 +222,7 @@ class AlwaysOnRuntime:
                 )
 
             self.db.complete_event(event["id"])
+            self.vault.trigger_async_backup(f"chore: auto-sync after {event['event_type']}")
             return {
                 "inbox_id": event["id"],
                 "outbox_id": outbox_id,

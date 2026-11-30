@@ -35,6 +35,9 @@ class RuntimeConfig:
     db_path: str = "data/persona_agent.db"
     soul_path: str = "soul/SOUL.md"
     profile_seed_path: str = "soul/PROFILE_SEED.md"
+    vault_dir: str = ""
+    auto_sync_vault: bool = False
+    auth_token: str = ""
 
 
 @dataclass
@@ -60,6 +63,11 @@ class AppConfig:
     @property
     def profile_seed_file(self) -> Path:
         return self._resolve(self.runtime.profile_seed_path)
+
+    @property
+    def vault_path(self) -> Path | None:
+        raw = (self.runtime.vault_dir or "").strip()
+        return self._resolve(raw) if raw else None
 
 
 def _merge(dst: dict[str, Any], src: dict[str, Any]) -> dict[str, Any]:
@@ -109,6 +117,9 @@ def load_config(config_path: Path | None = None, root_dir: Path = ROOT_DIR) -> A
             db_path=r_raw.get("db_path", "data/persona_agent.db"),
             soul_path=r_raw.get("soul_path", "soul/SOUL.md"),
             profile_seed_path=r_raw.get("profile_seed_path", "soul/PROFILE_SEED.md"),
+            vault_dir=os.environ.get("PERSONA_VAULT_DIR", r_raw.get("vault_dir", "")),
+            auto_sync_vault=bool(r_raw.get("auto_sync_vault", False)),
+            auth_token=os.environ.get("PERSONA_AGENT_AUTH_TOKEN", r_raw.get("auth_token", "")),
         ),
         root_dir=root_dir,
     )

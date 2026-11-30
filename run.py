@@ -41,7 +41,17 @@ def cmd_chat(runtime: AlwaysOnRuntime, text: str) -> None:
 
 
 def cmd_status(runtime: AlwaysOnRuntime) -> None:
-    print(json.dumps({"provider": runtime.provider.name, "stats": runtime.db.get_stats()}, ensure_ascii=False, indent=2))
+    print(json.dumps({"provider": runtime.provider.name, "vault_enabled": runtime.vault.enabled, "stats": runtime.db.get_stats()}, ensure_ascii=False, indent=2))
+
+
+def cmd_backup(runtime: AlwaysOnRuntime, message: str) -> None:
+    res = runtime.vault.backup_to_github(reason=message)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+
+
+def cmd_restore(runtime: AlwaysOnRuntime, no_pull: bool) -> None:
+    res = runtime.vault.restore_from_vault(git_pull=not no_pull)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
 
 
 def main() -> int:
@@ -50,8 +60,14 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command")
 
     sub.add_parser("serve", help="Start Always-On background worker + local Web UI (default)")
-    sub.add_parser("ingest", help="Import soul/PROFILE_SEED.md into PGMem persona traits")
+    sub.add_parser("ingest", help="Import PROFILE_SEED.md into PGMem persona traits")
     sub.add_parser("status", help="Show current runtime stats")
+
+    p_backup = sub.add_parser("backup", help="Export full SQLite snapshot and push to private GitHub vault")
+    p_backup.add_argument("-m", "--message", default="chore: backup persona snapshot", help="Git commit message")
+
+    p_restore = sub.add_parser("restore", help="Pull and restore full history from private GitHub vault")
+    p_restore.add_argument("--no-pull", action="store_true", help="Restore from local vault snapshot without git pull")
 
     p_chat = sub.add_parser("chat", help="Send a one-shot message through Inbox -> Worker -> Outbox")
     p_chat.add_argument("text", help="Message text")
@@ -69,6 +85,10 @@ def main() -> int:
         cmd_chat(runtime, args.text)
     elif cmd == "status":
         cmd_status(runtime)
+    elif cmd == "backup":
+        cmd_backup(runtime, args.message)
+    elif cmd == "restore":
+        cmd_restore(runtime, args.no_pull)
     return 0
 
 

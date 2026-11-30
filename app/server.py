@@ -31,10 +31,28 @@ def make_handler(runtime: AlwaysOnRuntime, web_dir: Path):
             raw = self.rfile.read(length).decode("utf-8")
             return json.loads(raw) if raw.strip() else {}
 
+        def _check_auth(self, qs: dict[str, list[str]]) -> bool:
+            token = (runtime.cfg.runtime.auth_token or "").strip()
+            if not token:
+                return True
+            hdr = self.headers.get("Authorization", "")
+            if hdr == f"Bearer {token}":
+                return True
+            if qs.get("token", [""])[0] == token:
+                return True
+            cookie = self.headers.get("Cookie", "")
+            if f"persona_token={token}" in cookie:
+                return True
+            return False
+
         def do_GET(self) -> None:
             parsed = urlparse(self.path)
             path = parsed.path
             qs = parse_qs(parsed.query)
+
+            if not self._check_auth(qs):
+                self._send_json({"error": "Unauthorized (missing auth_token)"}, status=401)
+                return
 
             if path == "/" or path == "/index.html":
                 html_file = web_dir / "index.html"
@@ -42,6 +60,8 @@ def make_handler(runtime: AlwaysOnRuntime, web_dir: Path):
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(content)))
+                if runtime.cfg.runtime.auth_token and qs.get("token", [""])[0] == runtime.cfg.runtime.auth_token:
+                    self.send_header("Set-Cookie", f"persona_token={runtime.cfg.runtime.auth_token}; HttpOnly; SameSite=Lax; Path=/")
                 self.end_headers()
                 self.wfile.write(content)
                 return
@@ -72,6 +92,10 @@ def make_handler(runtime: AlwaysOnRuntime, web_dir: Path):
         def do_POST(self) -> None:
             parsed = urlparse(self.path)
             path = parsed.path
+            qs = parse_qs(parsed.query)
+            if not self._check_auth(qs):
+                self._send_json({"error": "Unauthorized (missing auth_token)"}, status=401)
+                return
             try:
                 body = self._read_json()
             except json.JSONDecodeError:
@@ -130,6 +154,17 @@ def make_handler(runtime: AlwaysOnRuntime, web_dir: Path):
 
             if path == "/api/ingest-seed":
                 res = runtime.memory.ingest_profile_seed()
+                runtime.vault.trigger_async_backup("chore: sync after seed ingest")
+                self._send_json(res)
+                return
+
+            if path == "/api/vault/backup":
+                res = runtime.vault.backup_to_github("chore: manual backup from local UI")
+                self._send_json(res)
+                return
+
+            if path == "/api/vault/restore":
+                res = runtime.vault.restore_from_vault(git_pull=True)
                 self._send_json(res)
                 return
 

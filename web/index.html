@@ -183,7 +183,8 @@
       <span class="pill" id="statTasks">待办 0</span>
       <span class="pill" id="statApprovals">待审批 0</span>
       <span class="pill" id="statTimers">定时器 0</span>
-      <button class="btn secondary small" onclick="ingestSeed()">导入 PROFILE_SEED.md</button>
+      <button class="btn secondary small" onclick="ingestSeed()">导入档案种子</button>
+      <button class="btn secondary small" onclick="backupVault()">☁️ 备份到私有 GitHub</button>
     </div>
   </header>
 
@@ -302,6 +303,16 @@
       const data = await r.json();
       alert(`已导入 ${data.imported || 0} 条个人档案种子。`);
       refresh();
+    }
+
+    async function backupVault() {
+      const r = await fetch('/api/vault/backup', {method: 'POST'});
+      const data = await r.json();
+      if (data.ok) {
+        alert(data.pushed ? '✅ 已导出最新快照并推送至私有 GitHub 仓库！' : `✅ 快照已更新（${data.note || '无新增变更'}）。`);
+      } else {
+        alert('⚠️ 备份失败：' + (data.error || '请检查 config.json 中的 vault_dir 配置'));
+      }
     }
 
     async function addTrait() {

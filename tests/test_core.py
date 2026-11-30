@@ -108,6 +108,27 @@ class PersonaAgentCoreTests(unittest.TestCase):
         self.assertIsNotNone(parsed)
         self.assertEqual(parsed["delivery_mode"], "silent")
 
+    def test_vault_export_and_restore(self) -> None:
+        from app.vault import VaultSyncManager
+
+        vault_dir = self.root / "vault"
+        vault_dir.mkdir(parents=True, exist_ok=True)
+        self.memory.ingest_profile_seed()
+        self.db.add_task("推进 ThreeBS 实验", priority="high")
+
+        vm = VaultSyncManager(self.db, vault_dir, auto_sync=False)
+        exp = vm.export_snapshot()
+        self.assertTrue(exp["ok"])
+        self.assertGreaterEqual(exp["counts"]["persona_traits"], 2)
+
+        # Restore into a brand-new empty DB (simulating another computer)
+        db2 = AgentDB(self.root / "restored.db")
+        vm2 = VaultSyncManager(db2, vault_dir, auto_sync=False)
+        res = vm2.restore_from_vault(git_pull=False)
+        self.assertTrue(res["ok"])
+        self.assertEqual(len(db2.list_traits()), len(self.db.list_traits()))
+        self.assertEqual(len(db2.list_tasks()), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
