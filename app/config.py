@@ -33,6 +33,8 @@ class RuntimeConfig:
     quiet_hours_start: int = 23
     quiet_hours_end: int = 8
     db_path: str = "data/persona_agent.db"
+    soul_path: str = "soul/SOUL.md"
+    profile_seed_path: str = "soul/PROFILE_SEED.md"
 
 
 @dataclass
@@ -43,18 +45,21 @@ class AppConfig:
     runtime: RuntimeConfig = field(default_factory=RuntimeConfig)
     root_dir: Path = ROOT_DIR
 
-    @property
-    def db_file(self) -> Path:
-        p = Path(self.runtime.db_path)
+    def _resolve(self, raw_path: str) -> Path:
+        p = Path(raw_path)
         return p if p.is_absolute() else (self.root_dir / p)
 
     @property
+    def db_file(self) -> Path:
+        return self._resolve(self.runtime.db_path)
+
+    @property
     def soul_file(self) -> Path:
-        return self.root_dir / "soul" / "SOUL.md"
+        return self._resolve(self.runtime.soul_path)
 
     @property
     def profile_seed_file(self) -> Path:
-        return self.root_dir / "soul" / "PROFILE_SEED.md"
+        return self._resolve(self.runtime.profile_seed_path)
 
 
 def _merge(dst: dict[str, Any], src: dict[str, Any]) -> dict[str, Any]:
@@ -102,6 +107,8 @@ def load_config(config_path: Path | None = None, root_dir: Path = ROOT_DIR) -> A
             quiet_hours_start=int(r_raw.get("quiet_hours_start", 23)),
             quiet_hours_end=int(r_raw.get("quiet_hours_end", 8)),
             db_path=r_raw.get("db_path", "data/persona_agent.db"),
+            soul_path=r_raw.get("soul_path", "soul/SOUL.md"),
+            profile_seed_path=r_raw.get("profile_seed_path", "soul/PROFILE_SEED.md"),
         ),
         root_dir=root_dir,
     )
